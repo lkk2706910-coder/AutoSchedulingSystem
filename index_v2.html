@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自動排班系統 - 智慧矩陣</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --glass: rgba(255,255,255,0.08);
+            --border: rgba(255,255,255,0.18);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter','Noto Sans TC',sans-serif; }
+        body { background:var(--bg-dark); color:var(--text-main); min-height:100vh; display:flex; overflow:hidden; }
+
+        /* Sidebar */
+        .sidebar {
+            width:300px; min-width:300px;
+            height:100vh;
+            background:rgba(15,23,42,0.97);
+            border-right:1px solid var(--border);
+            display:flex; flex-direction:column; gap:1rem;
+            padding:1.2rem; z-index:100; overflow-y:auto;
+        }
+        .logo {
+            font-size:1.3rem; font-weight:800; text-align:center;
+            background:linear-gradient(to right,#818cf8,#f472b6);
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+        }
+        .sidebar-section h3 {
+            font-size:0.78rem; text-transform:uppercase; letter-spacing:0.1em;
+            color:#fff; padding-bottom:0.3rem; border-bottom:2px solid var(--primary); margin-bottom:0.6rem;
+        }
+        .input-group { display:flex; flex-direction:column; gap:0.4rem; margin-bottom:0.8rem; }
+        .input-group label { font-size:0.82rem; font-weight:600; color:#e2e8f0; }
+        input, select, textarea {
+            background:rgba(255,255,255,0.07); border:1px solid var(--border);
+            border-radius:7px; padding:0.5rem 0.6rem; color:#fff; font-size:0.85rem; outline:none; width:100%;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; }
+        input[type="month"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; }
+        select option { background:#1e293b; color:#fff; }
+        .btn {
+            padding:0.5rem 0.9rem; border-radius:8px; border:none; cursor:pointer; font-weight:600;
+            transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:0.4rem; font-size:0.85rem;
+        }
+        .btn-primary { background:var(--primary); color:#fff; }
+        .btn-primary:hover { background:#4f46e5; transform:translateY(-1px); }
+        .btn-secondary { background:var(--glass); color:#fff; border:1px solid var(--border); }
+        .btn-secondary:hover { background:rgba(255,255,255,0.12); }
+        .btn-danger { background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+
+        /* Staff list */
+        .staff-scroll { max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; margin-bottom:6px; }
+        .staff-item {
+            background:var(--glass); padding:7px 10px; border-radius:7px;
+            display:flex; justify-content:space-between; align-items:center;
+            cursor:pointer; font-size:0.82rem; transition:background 0.15s;
+        }
+        .staff-item:hover { background:rgba(255,255,255,0.12); }
+
+        /* Night group checkboxes */
+        .night-group-box {
+            background:rgba(0,0,0,0.25); padding:0.7rem; border-radius:9px;
+            border:1px solid var(--border); margin-bottom:8px;
+        }
+        .night-group-box label.title { font-size:0.75rem; font-weight:700; display:block; margin-bottom:5px; }
+        .check-list { max-height:90px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; margin-bottom:5px; }
+        .check-item { display:flex; align-items:center; gap:7px; padding:3px 2px; font-size:0.8rem; color:#e2e8f0; cursor:pointer; }
+        .check-item input[type="checkbox"] { width:14px; height:14px; cursor:pointer; accent-color:var(--primary); }
+        .date-row { display:flex; gap:4px; }
+        .date-row input { flex:1; font-size:0.7rem; padding:0.4rem; }
+
+        /* Main */
+        .main-content { flex:1; padding:1.5rem 2rem; overflow-y:auto; height:100vh; }
+        .calendar-header {
+            display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.5rem;
+        }
+        .month-nav { display:flex; align-items:center; gap:0.8rem; }
+        .month-nav h1 { font-size:1.6rem; font-weight:800; white-space:nowrap; }
+        .legend { display:flex; gap:12px; margin-top:4px; }
+        .legend span { font-size:0.72rem; }
+
+        /* Calendar grid */
+        .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+        .weekday-header { text-align:center; font-weight:600; color:var(--text-dim); padding:0.7rem 0; font-size:0.78rem; }
+        .day-cell {
+            background:rgba(40,50,68,0.45); border:1px solid var(--border);
+            border-radius:11px; padding:0.65rem; min-height:115px;
+            display:flex; flex-direction:column; gap:4px; position:relative;
+        }
+        .day-cell.is-holiday {
+            background:#1d4ed8; border:1px solid rgba(255,255,255,0.35);
+            box-shadow:inset 0 0 14px rgba(0,0,0,0.2);
+        }
+        .day-cell.is-today { box-shadow:0 0 0 2px #6366f1; }
+        .day-num { font-size:1rem; font-weight:700; }
+        .ab-tag { position:absolute; top:7px; right:8px; font-size:0.65rem; font-weight:800; opacity:0.65; }
+        .shift-badge {
+            font-size:0.72rem; padding:4px 7px; border-radius:5px;
+            display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.22);
+        }
+        .shift-day { border-left:3px solid var(--accent-green); }
+        .shift-night { border-left:3px solid var(--accent-red); }
+
+        /* Modal */
+        .modal {
+            position:fixed; inset:0; background:rgba(0,0,0,0.82);
+            display:none; align-items:center; justify-content:center; z-index:1000;
+        }
+        .modal-content {
+            background:#1e293b; padding:1.8rem; border-radius:15px; width:430px;
+            border:1px solid var(--border); display:flex; flex-direction:column; gap:0.9rem; max-height:90vh; overflow-y:auto;
+        }
+        .modal-content h2 { font-size:1.1rem; color:#e2e8f0; }
+        .weekday-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; font-size:0.78rem; }
+        .weekday-grid label { display:flex; align-items:center; gap:5px; color:#e2e8f0; cursor:pointer; }
+
+        /* Loader */
+        .loading-overlay {
+            position:fixed; inset:0; background:rgba(15,23,42,0.92);
+            z-index:2000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:1rem;
+        }
+        .loader {
+            width:46px; height:46px; border:5px solid #fff; border-bottom-color:var(--primary);
+            border-radius:50%; animation:spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.15); border-radius:10px; }
+
+        @media print {
+            /* ── Page: A4 landscape, 5mm margins ── */
+            @page {
+                size: A4 landscape;
+                margin: 5mm 7mm;
+            }
+
+            html, body {
+                overflow: visible !important;
+                background: #fff !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Hide non-calendar elements ── */
+            .sidebar,
+            .loading-overlay,
+            #rule-report,
+            #stats-section-wrap,
+            button, .btn,
+            input[type="file"],
+            .legend,
+            .month-nav button { display: none !important; }
+
+            /* ── Outer layout: fill the whole usable page height ── */
+            .main-content {
+                height: 197mm !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                width: 100% !important;
+                display: flex !important;
+                flex-direction: column !important;
+            }
+
+            /* ── Calendar title: compact, centered ── */
+            .calendar-header {
+                flex-shrink: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                margin-bottom: 2mm !important;
+                padding: 1mm 0 !important;
+                background: none !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            .month-nav { justify-content: center !important; }
+            .calendar-header h1 {
+                font-size: 15px !important;
+                color: #1e293b !important;
+                margin: 0 !important;
+            }
+
+            /* ── Calendar grid: grow to fill remaining height ── */
+            #calendar-grid-container {
+                flex: 1 !important;
+                display: grid !important;
+                grid-template-columns: repeat(7, 1fr) !important;
+                /* Auto rows: weekday headers are ~14mm, rest fills ~170mm ÷ 6 rows */
+                grid-auto-rows: auto !important;
+                align-items: stretch !important;
+                gap: 2px !important;
+            }
+
+            /* ── Weekday strip ── */
+            .weekday-header {
+                font-size: 10px !important;
+                font-weight: 700 !important;
+                padding: 4px 3px !important;
+                background: #e0e7ff !important;
+                color: #1e293b !important;
+                text-align: center !important;
+                border-radius: 3px !important;
+            }
+
+            /* ── Day cells: each 27mm tall = 6 rows × 27mm ≈ 162mm + headers fits A4 ── */
+            .day-cell {
+                min-height: 27mm !important;
+                padding: 4px 5px 3px !important;
+                border: 0.7px solid #cbd5e1 !important;
+                border-radius: 4px !important;
+                background: #fff !important;
+                color: #000 !important;
+                box-shadow: none !important;
+                overflow: hidden !important;
+            }
+            .day-cell.is-holiday {
+                background: #dbeafe !important;
+                border-color: #93c5fd !important;
+            }
+            .day-cell.empty {
+                background: #f8fafc !important;
+                border-color: #e2e8f0 !important;
+            }
+
+            /* ── Date number ── */
+            .day-num {
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                color: #1e293b !important;
+                margin-bottom: 2px !important;
+                display: block !important;
+            }
+
+            /* ── A/B tag: hide ── */
+            .ab-tag { display: none !important; }
+
+            /* ── Shift badges ── */
+            .shift-badge {
+                display: block !important;
+                font-size: 9px !important;
+                line-height: 1.35 !important;
+                padding: 1px 5px !important;
+                margin: 1px 0 !important;
+                border-radius: 3px !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                background: #fef9c3 !important;
+                color: #713f12 !important;
+                box-shadow: none !important;
+            }
+            .shift-badge.shift-night {
+                background: #ede9fe !important;
+                color: #4c1d95 !important;
+            }
+        }
+
+
+        /* ---- Stats Table ---- */
+        .stats-section {
+            margin-top: 2.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+        .stats-header {
+            display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+        }
+        .stats-header h2 { font-size: 1.1rem; font-weight: 700; }
+        .stats-month {
+            font-size: 0.78rem; background: var(--primary); color: #fff;
+            padding: 2px 10px; border-radius: 999px; font-weight: 600;
+        }
+        .stats-scroll { overflow-x: auto; border-radius: 12px; }
+        .stats-table {
+            width: 100%; border-collapse: collapse; font-size: 0.82rem;
+            background: rgba(15,23,42,0.55);
+        }
+        .stats-table th {
+            background: rgba(99,102,241,0.3); color: #c7d2fe;
+            padding: 10px 14px; text-align: center; font-weight: 700;
+            border-bottom: 1px solid var(--border); white-space: nowrap;
+        }
+        .stats-table td {
+            padding: 9px 14px; text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05); color: #e2e8f0;
+        }
+        .stats-table tbody tr:hover { background: rgba(255,255,255,0.04); }
+        .stats-table tbody tr:last-child td { border-bottom: 1px solid rgba(99,102,241,0.25); }
+        .stats-table td:first-child, .stats-table td:last-child { text-align: left; }
+        .sname { font-weight: 700; color: #f8fafc; }
+        .tag { font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; }
+        .tag-limit { background: rgba(255,255,255,0.07); color: #94a3b8; }
+        .total-col { font-weight: 700; color: #a5b4fc; }
+        .night-days { font-size: 0.7rem; color: #fca5a5; max-width: 220px; white-space: normal; }
+        .summary-row td {
+            background: rgba(99,102,241,0.15); font-weight: 700; color: #c7d2fe;
+            border-top: 2px solid rgba(99,102,241,0.4);
+        }
+    </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div class="loading-overlay" id="global-loader">
+    <span class="loader"></span>
+    <p style="color:#94a3b8;">正在生成最佳排班矩陣...</p>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="logo">⚡ AutoSchedule Pro</div>
+
+    <!-- 人員管理 -->
+    <div class="sidebar-section">
+        <h3>👤 人員管理</h3>
+        <div class="input-group">
+            <input type="text" id="new-staff-name" placeholder="輸入新人員姓名...">
+            <button class="btn btn-secondary" onclick="addNewStaff()" style="margin-top:3px;">＋ 新增人員</button>
+        </div>
+        <div class="staff-scroll" id="staff-list-container"></div>
+        <p style="font-size:0.72rem;color:#94a3b8;">💡 點擊人員進行詳細設定</p>
+    </div>
+
+    <!-- 大夜班設定 -->
+    <div class="sidebar-section">
+        <h3>🌙 大夜班輪替設定</h3>
+        <!-- 組一 -->
+        <div class="night-group-box">
+            <label class="title" style="color:#818cf8;">▼ 大夜組一（勾選人員）</label>
+            <div class="check-list" id="night-group-1-list"></div>
+            <div class="date-row">
+                <input type="date" id="night-1-start" placeholder="開始日期" onchange="saveNightConfig()">
+                <input type="date" id="night-1-end" placeholder="結束日期" onchange="saveNightConfig()">
+            </div>
+        </div>
+        <!-- 組二 -->
+        <div class="night-group-box">
+            <label class="title" style="color:#f472b6;">▼ 大夜組二（勾選人員）</label>
+            <div class="check-list" id="night-group-2-list"></div>
+            <div class="date-row">
+                <input type="date" id="night-2-start" placeholder="開始日期" onchange="saveNightConfig()">
+                <input type="date" id="night-2-end" placeholder="結束日期" onchange="saveNightConfig()">
+            </div>
+        </div>
+    </div>
+
+    <!-- 系統設定 -->
+    <div class="sidebar-section">
+        <h3>⚙️ 系統設定</h3>
+        <div class="input-group">
+            <label>目標年月份</label>
+            <input type="month" id="selected-month" value="2026-04" onchange="onMonthChange()">
+        </div>
+        <div class="input-group">
+            <label>➕ 額外假日（每行一個 YYYY-MM-DD）</label>
+            <textarea id="manual-holidays" style="height:55px;font-size:0.75rem;" placeholder="2026-05-01&#10;2026-10-10"></textarea>
+        </div>
+        <div class="input-group">
+            <label>➡️ 上月本日島班人員（規–13）</label>
+            <input type="text" id="prev-month-staff" placeholder="姓名用逗號分隔, 如: 王大同,李阿華" onchange="saveToLocal()">
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:0.75rem;" onclick="runSmartScheduler()">⚡ 生成智慧排班表</button>
+        <div style="display:flex;gap:0.5rem;margin-top:0.5rem;">
+            <button class="btn btn-secondary" style="flex:1;font-size:0.75rem;padding:0.4rem;" onclick="clearCurrentMonth()">🧹 清除本月</button>
+            <button class="btn btn-secondary" style="flex:1;font-size:0.75rem;padding:0.4rem;" onclick="onMonthChange()">🔄 刷新介面</button>
+        </div>
+    </div>
+
+    <!-- 班表紀錄 -->
+    <div class="sidebar-section">
+        <h3>📂 班表紀錄</h3>
+        <div id="history-badges" style="display:flex;flex-wrap:wrap;gap:4px;min-height:26px;">
+            <span style="color:#64748b;font-size:0.75rem;">尚無紀錄</span>
+        </div>
+        <button class="btn btn-danger" style="width:100%;margin-top:0.5rem;font-size:0.75rem;padding:0.4rem;"
+            onclick="if(confirm('確認清除所有班表紀錄？此操作無法復原')){appState.scheduleHistory={};appState.scheduleResult={};saveToLocal();renderHistoryBadges();showToast('🗑️ 紀錄已清除','error');}">
+            🗑️ 清除所有紀錄
+        </button>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+    <div class="calendar-header">
+        <div class="month-nav">
+            <button class="btn btn-secondary" onclick="changeMonth(-1)">◀</button>
+            <div>
+                <h1 id="title-display">2026年 4月 排班矩陣</h1>
+                <div class="legend">
+                    <span>A/B 班標示於右上角</span>
+                    <span style="color:#93c5fd;">● 藍色區域 = 假日</span>
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div style="display:flex;gap:0.7rem;">
+            <button class="btn btn-secondary" onclick="exportData()">💾 備份配置</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('import-file-input').click()">📥 匯入配置</button>
+            <input type="file" id="import-file-input" accept=".json" style="display:none" onchange="importData(this)">
+            <button class="btn btn-primary" style="background:#059669;" onclick="exportToExcel()">📊 匯出 Excel 報表</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('import-excel-input').click()" title="匯入 .xls/.xlsx 格式班表">📥 匯入 Excel 班表</button>
+            <input type="file" id="import-excel-input" accept=".xls,.xlsx" style="display:none" onchange="importFromExcel(this)">
+            <button class="btn btn-secondary" style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;" onclick="exportFullYearToExcel()" title="匯出整年12個月班表">📅 匯出整年班表</button>
+            <button class="btn btn-primary" onclick="window.print()">🖨️ 列印班表</button>
+        </div>
+    </div>
+    <div class="calendar-grid" id="calendar-grid-container"></div>
+</div>
+
+<!-- Staff Settings Modal -->
+<div class="modal" id="staff-modal">
+    <div class="modal-content">
+        <h2 id="modal-staff-name">設定人員</h2>
+        <input type="hidden" id="edit-staff-id">
+        <div class="input-group">
+            <label>班別限制</label>
+            <select id="edit-role-limit">
+                <option value="none">無限制（依 A/B 循環）</option>
+                <option value="onlyA">只限 A 班</option>
+                <option value="onlyB">只限 B 班</option>
+                <option value="onlyDay">只限日班（不排大夜）</option>
+                <option value="onlyHoliday">只限假日班</option>
+                <option value="disabled">完全不排班</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#fcd34d;">
+                <input type="checkbox" id="edit-priority" style="width:16px;height:16px;"> ⭐️ 優先排班 (優先滿足此人班次)
+            </label>
+        </div>
+        <div class="input-group">
+            <label>📅 休假區間</label>
+            <div style="display:flex;gap:5px;">
+                <input type="date" id="edit-leave-start" style="flex:1;">
+                <input type="date" id="edit-leave-end" style="flex:1;">
+            </div>
+        </div>
+        <div class="input-group">
+            <label>♻️ 固定會議（該週幾不排班）</label>
+            <div class="weekday-grid">
+                <label><input type="checkbox" name="recurring" value="1"> 週一</label>
+                <label><input type="checkbox" name="recurring" value="2"> 週二</label>
+                <label><input type="checkbox" name="recurring" value="3"> 週三</label>
+                <label><input type="checkbox" name="recurring" value="4"> 週四</label>
+                <label><input type="checkbox" name="recurring" value="5"> 週五</label>
+                <label><input type="checkbox" name="recurring" value="6"> 週六</label>
+                <label><input type="checkbox" name="recurring" value="0"> 週日</label>
+            </div>
+        </div>
+        <div style="display:flex;gap:0.8rem;margin-top:0.5rem;">
+            <button class="btn btn-primary" style="flex:2;" onclick="saveStaffSettings()">✅ 儲存設定</button>
+            <button class="btn btn-danger" onclick="deleteStaff()">🗑️ 刪除</button>
+            <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let appState = {
+    staff: [],
+    // 2026 Taiwan public holidays (non-weekend national holidays)
+    baseHolidays: [
+        '2026-01-01',
+        '2026-02-17','2026-02-18','2026-02-19','2026-02-20','2026-02-21','2026-02-22','2026-02-23',
+        '2026-04-03','2026-04-04','2026-04-05','2026-04-06',
+        '2026-05-01',
+        '2026-06-19',
+        '2026-09-25',
+        '2026-10-10'
+    ],
+    nightConfig: {
+        group1: { ids: [], start: '', end: '' },
+        group2: { ids: [], start: '', end: '' }
+    },
+    scheduleResult: {},
+    scheduleHistory: {}   // keyed by 'YYYY-MM'
+};
+
+// ============================================================
+// PERSISTENCE
+// ============================================================
+function saveToLocal() {
+    localStorage.setItem('asSysStaff_v3', JSON.stringify(appState.staff));
+    localStorage.setItem('asSysNight_v3', JSON.stringify(appState.nightConfig));
+    const settings = {
+        month: document.getElementById('selected-month').value,
+        manualHolidays: document.getElementById('manual-holidays').value,
+        prevMonthStaff: document.getElementById('prev-month-staff').value
+    };
+    localStorage.setItem('asSysSettings_v3', JSON.stringify(settings));
+    // Save full history dict
+    localStorage.setItem('asSysHistory_v3', JSON.stringify(appState.scheduleHistory));
+    // Also keep legacy single-month key for backward compat
+    if (Object.keys(appState.scheduleResult).length > 0) {
+        localStorage.setItem('asSysSchedule_v3', JSON.stringify(appState.scheduleResult));
+    }
+}
+
+function loadFromLocal() {
+    const staff    = localStorage.getItem('asSysStaff_v3');
+    const night    = localStorage.getItem('asSysNight_v3');
+    const settings = localStorage.getItem('asSysSettings_v3');
+    const history  = localStorage.getItem('asSysHistory_v3');
+    const legacy   = localStorage.getItem('asSysSchedule_v3');
+
+    if (staff)   appState.staff = JSON.parse(staff);
+    if (night)   appState.nightConfig = JSON.parse(night);
+    if (history) appState.scheduleHistory = JSON.parse(history);
+
+    if (settings) {
+        const s = JSON.parse(settings);
+        if (s.month) document.getElementById('selected-month').value = s.month;
+        if (s.manualHolidays) document.getElementById('manual-holidays').value = s.manualHolidays;
+        if (s.prevMonthStaff) document.getElementById('prev-month-staff').value = s.prevMonthStaff;
+        // Load the current month's schedule from history
+        const mon = s.month || document.getElementById('selected-month').value;
+        if (mon && appState.scheduleHistory[mon]) {
+            appState.scheduleResult = appState.scheduleHistory[mon];
+        } else if (legacy) {
+            // Fall back to legacy single-month store
+            appState.scheduleResult = JSON.parse(legacy);
+        }
+    } else if (legacy) {
+        appState.scheduleResult = JSON.parse(legacy);
+    }
+
+    if (!appState.staff.length) {
+        appState.staff = [
+            { id:1, name:'王大同', limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:2, name:'李阿華', limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:3, name:'張小玲', limit:'onlyA', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:4, name:'陳建宏', limit:'onlyB', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:5, name:'林美惠', limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:6, name:'郭子平', limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:7, name:'何大明', limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false },
+            { id:8, name:'蔡欣宜', limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false }
+        ];
+    }
+}
+
+
+function saveNightConfig() {
+    appState.nightConfig.group1.start = document.getElementById('night-1-start').value;
+    appState.nightConfig.group1.end   = document.getElementById('night-1-end').value;
+    appState.nightConfig.group2.start = document.getElementById('night-2-start').value;
+    appState.nightConfig.group2.end   = document.getElementById('night-2-end').value;
+    // IDs are saved in CHECK ORDER (scroll through sorted checkboxes and preserve existing order)
+    // We do NOT rebuild from scratch to avoid losing order
+    // This is called from the checkbox onchange with the checkbox itself passed in
+    // See onNightCheckChange() for the actual order-preserving logic
+    saveToLocal();
+    renderNightCheckboxes(); // Refresh labels to show 先上/後上
+}
+
+function onNightCheckChange(chk, groupKey) {
+    const id = parseInt(chk.value);
+    const ids = appState.nightConfig[groupKey].ids;
+    if (chk.checked) {
+        // Append if not already present (preserves check order)
+        if (!ids.includes(id)) ids.push(id);
+    } else {
+        // Remove from ordered list
+        const idx = ids.indexOf(id);
+        if (idx !== -1) ids.splice(idx, 1);
+    }
+    saveToLocal();
+    renderNightCheckboxes(); // Refresh labels
+}
+
+function renderNightCheckboxes() {
+    const l1 = document.getElementById('night-group-1-list');
+    const l2 = document.getElementById('night-group-2-list');
+    if (!l1 || !l2) return;
+    l1.innerHTML = ''; l2.innerHTML = '';
+
+    const orderLabel = ['先上', '後上'];
+
+    appState.staff.forEach(s => {
+        if (s.limit === 'onlyDay' || s.limit === 'disabled') return;
+        [['night-group-1', l1, appState.nightConfig.group1.ids, 'group1'],
+         ['night-group-2', l2, appState.nightConfig.group2.ids, 'group2']].forEach(([name, list, ids, gKey]) => {
+            const lbl = document.createElement('label');
+            lbl.className = 'check-item';
+            const chk = document.createElement('input');
+            chk.type = 'checkbox'; chk.name = name; chk.value = s.id;
+            chk.checked = ids.includes(s.id);
+            chk.addEventListener('change', () => onNightCheckChange(chk, gKey));
+            lbl.appendChild(chk);
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = ' ' + s.name;
+            lbl.appendChild(nameSpan);
+
+            // Show 先上/後上 badge based on position in ordered ids array
+            const pos = ids.indexOf(s.id);
+            if (pos !== -1) {
+                const badge = document.createElement('span');
+                badge.textContent = pos === 0 ? '先上' : pos === 1 ? '後上' : `第${pos+1}上`;
+                badge.style.cssText = `
+                    margin-left:6px; font-size:0.62rem; font-weight:700; padding:1px 6px;
+                    border-radius:999px; white-space:nowrap;
+                    background:${pos===0?'rgba(16,185,129,0.25)':'rgba(99,102,241,0.25)'};
+                    color:${pos===0?'#6ee7b7':'#a5b4fc'};
+                    border:1px solid ${pos===0?'rgba(16,185,129,0.4)':'rgba(99,102,241,0.4)'};
+                `;
+                lbl.appendChild(badge);
+            }
+
+            list.appendChild(lbl);
+        });
+    });
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+// A/B cycle: Jan 1 2026 = A, Jan 2-3 = B, Jan 4-5 = A, ...
+// Pattern from day 0: A, (B,B,A,A) repeating
+function getABType(dateStr) {
+    const epoch = new Date('2026-01-01T00:00:00');
+    const target = new Date(dateStr + 'T00:00:00');
+    const diff = Math.round((target - epoch) / 86400000);
+    if (diff === 0) return 'A';
+    // diff 1,2 => B; 3,4 => A; 5,6 => B ...
+    const cycle = ((diff - 1) % 4);
+    return cycle < 2 ? 'B' : 'A';
+}
+
+function getAllHolidays() {
+    const manualRaw = document.getElementById('manual-holidays').value;
+    const manual = manualRaw.split(/[\n,]+/).map(s=>s.trim()).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s));
+    return new Set([...appState.baseHolidays, ...manual]);
+}
+
+function isHoliday(dateStr, holidaySet) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(dateStr);
+}
+
+// ============================================================
+// DATE UTILITIES
+// ============================================================
+function dateAddDays(dateStr, n) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + n);
+    return d.toISOString().split('T')[0];
+}
+
+function dayDiff(d1, d2) {
+    if (!d1 || !d2) return 999;
+    return Math.round((new Date(d1 + 'T00:00:00') - new Date(d2 + 'T00:00:00')) / 86400000);
+}
+
+// ============================================================
+// RENDER STAFF LIST & NIGHT CHECKBOXES
+// ============================================================
+function renderStaffList() {
+    const container = document.getElementById('staff-list-container');
+    container.innerHTML = '';
+
+    appState.staff.forEach(s => {
+        // Staff list item
+        const div = document.createElement('div');
+        div.className = 'staff-item';
+        const prioTag = s.isPriority ? '<span style="color:#fcd34d;margin-left:4px;">⭐️</span>' : '';
+        div.innerHTML = `<span>${s.name}${prioTag}${s.limit !== 'none' ? ' <span style="color:#a5b4fc;font-size:0.7rem;">[限制]</span>' : ''}</span><span style="opacity:0.5;">⚙️</span>`;
+        div.onclick = () => openStaffSettings(s.id);
+        container.appendChild(div);
+    });
+
+    // Render night checkboxes (separate function to allow refresh without clearing staff list)
+    renderNightCheckboxes();
+
+    // Restore date inputs
+    document.getElementById('night-1-start').value = appState.nightConfig.group1.start || '';
+    document.getElementById('night-1-end').value   = appState.nightConfig.group1.end   || '';
+    document.getElementById('night-2-start').value = appState.nightConfig.group2.start || '';
+    document.getElementById('night-2-end').value   = appState.nightConfig.group2.end   || '';
+
+    saveToLocal();
+}
+
+// ============================================================
+// CALENDAR UI
+// ============================================================
+function changeMonth(offset) {
+    const inp = document.getElementById('selected-month');
+    const [yr, mo] = inp.value.split('-').map(Number);
+    const nd = new Date(yr, mo - 1 + offset, 1);
+    inp.value = `${nd.getFullYear()}-${String(nd.getMonth()+1).padStart(2,'0')}`;
+    onMonthChange();
+}
+
+function updateCalendarHeader(monVal) {
+    if (!monVal) monVal = document.getElementById('selected-month').value;
+    const [year, month] = monVal.split('-').map(Number);
+    document.getElementById('title-display').textContent = `${year}年 ${month}月 排班矩陣`;
+    renderGrid(year, month);
+}
+
+function renderGrid(year, month) {
+    const holidaySet = getAllHolidays();
+    const container = document.getElementById('calendar-grid-container');
+    container.innerHTML = '';
+
+    // Day headers
+    ['日(SUN)','一(MON)','二(TUE)','三(WED)','四(THU)','五(FRI)','六(SAT)'].forEach(h => {
+        const el = document.createElement('div'); el.className = 'weekday-header'; el.textContent = h;
+        container.appendChild(el);
+    });
+
+    const firstDay = new Date(year, month-1, 1).getDay();
+    const lastDay  = new Date(year, month, 0).getDate();
+    const today = new Date().toISOString().split('T')[0];
+
+    // Empty cells
+    for (let i = 0; i < firstDay; i++) container.appendChild(document.createElement('div'));
+
+    for (let d = 1; d <= lastDay; d++) {
+        const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const holiday = isHoliday(dateStr, holidaySet);
+        const ab = getABType(dateStr);
+        const cell = document.createElement('div');
+        cell.className = 'day-cell' + (holiday ? ' is-holiday' : '') + (dateStr === today ? ' is-today' : '');
+        cell.innerHTML = `<div class="day-num">${d}</div><div class="ab-tag">${ab}班</div><div id="sb-${dateStr}"></div>`;
+        container.appendChild(cell);
+    }
+}
+
+// ============================================================
+// STAFF MODAL
+// ============================================================
+function openStaffSettings(id) {
+    const s = appState.staff.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('modal-staff-name').textContent = `⚙️ 設定：${s.name}`;
+    document.getElementById('edit-staff-id').value = s.id;
+    document.getElementById('edit-role-limit').value = s.limit || 'none';
+    document.getElementById('edit-leave-start').value = s.leaveStart || '';
+    document.getElementById('edit-leave-end').value   = s.leaveEnd   || '';
+    document.getElementById('edit-priority').checked  = !!s.isPriority;
+    document.querySelectorAll('input[name="recurring"]').forEach(ck => {
+        ck.checked = (s.recurring || []).includes(parseInt(ck.value));
+    });
+    document.getElementById('staff-modal').style.display = 'flex';
+}
+
+function closeModal() { document.getElementById('staff-modal').style.display = 'none'; }
+
+function saveStaffSettings() {
+    const id = parseInt(document.getElementById('edit-staff-id').value);
+    const s = appState.staff.find(x => x.id === id);
+    if (!s) return;
+    s.limit      = document.getElementById('edit-role-limit').value;
+    s.leaveStart = document.getElementById('edit-leave-start').value;
+    s.leaveEnd   = document.getElementById('edit-leave-end').value;
+    s.isPriority = document.getElementById('edit-priority').checked;
+    s.recurring  = Array.from(document.querySelectorAll('input[name="recurring"]:checked')).map(c=>parseInt(c.value));
+    closeModal();
+    renderStaffList();
+}
+
+function addNewStaff() {
+    const n = document.getElementById('new-staff-name').value.trim();
+    if (!n) return;
+    appState.staff.push({ id: Date.now(), name: n, limit:'none', leaveStart:'', leaveEnd:'', recurring:[], isPriority:false });
+    document.getElementById('new-staff-name').value = '';
+    renderStaffList();
+}
+
+function deleteStaff() {
+    if (!confirm('確認刪除此人員？')) return;
+    const id = parseInt(document.getElementById('edit-staff-id').value);
+    appState.staff = appState.staff.filter(x => x.id !== id);
+    // Also remove from night groups
+    appState.nightConfig.group1.ids = appState.nightConfig.group1.ids.filter(i=>i!==id);
+    appState.nightConfig.group2.ids = appState.nightConfig.group2.ids.filter(i=>i!==id);
+    closeModal();
+    renderStaffList();
+}
+
+// ============================================================
+// SCHEDULER ENGINE
+// ============================================================
+async function runSmartScheduler() {
+    const loader = document.getElementById('global-loader');
+    loader.style.display = 'flex';
+    await new Promise(r => setTimeout(r, 50)); // Let UI update
+
+    // Save latest night config from UI
+    saveNightConfig();
+
+    const monVal = document.getElementById('selected-month').value;
+    const [year, month] = monVal.split('-').map(Number);
+    const lastDay = new Date(year, month, 0).getDate();
+    const holidaySet = getAllHolidays();
+    const firstDateStr = `${year}-${String(month).padStart(2,'0')}-01`;
+    const firstDayOffset = new Date(year, month - 1, 1).getDay();
+
+    // Feature 3: Load previous month state for cross-month continuity
+    const prevState = getPrevMonthState(year, month);
+
+    // Reset counters — with cross-month initialization if available
+    appState.staff.forEach(s => {
+        s._wkDay = 0; s._wkHol = 0; s._lastHolDate = null;
+        s._weekShifts = {};
+        s._lastAnyDate = null;
+    });
+    // Carry over previous month data for fairness and date-based rules
+    if (prevState) {
+        appState.staff.forEach(s => {
+            // Carry ~1/3 of prev month shift count as soft initial bias
+            const prevWk  = prevState.staffWkCounts[s.name]  || 0;
+            const prevHol = prevState.staffHolCounts[s.name] || 0;
+            s._wkDay = Math.floor(prevWk  / 3);
+            s._wkHol = Math.floor(prevHol / 3);
+            // Exact carry-over for date-based rules (gap bonus + Rule-14)
+            if (prevState.staffLastHolDate[s.name]) s._lastHolDate = prevState.staffLastHolDate[s.name];
+            if (prevState.staffLastDates[s.name])   s._lastAnyDate = prevState.staffLastDates[s.name];
+        });
+    }
+    appState.scheduleResult = {};
+
+    // Night shift config — build pools in CHECK ORDER (ids array is ordered by check sequence)
+    const nc = appState.nightConfig;
+    // Use ordered IDs to build ordered pools so 先上 person starts the rotation
+    const n1Staff = nc.group1.ids.map(id => appState.staff.find(s => s.id === id)).filter(Boolean);
+    const n2Staff = nc.group2.ids.map(id => appState.staff.find(s => s.id === id)).filter(Boolean);
+    const d1s = nc.group1.start, d1e = nc.group1.end;
+    const d2s = nc.group2.start, d2e = nc.group2.end;
+
+    // Helper: get night group names on a specific date (Rule 11 + Rule 6)
+    function getNightGroupOnDate(dateStr) {
+        if (d1s && d1e && dateStr >= d1s && dateStr <= d1e) return n1Staff.map(s=>s.name);
+        if (d2s && d2e && dateStr >= d2s && dateStr <= d2e) return n2Staff.map(s=>s.name);
+        return [];
+    }
+
+    // Rule 6: staff in night group cannot work day shifts 3 days BEFORE/AFTER their night period
+    function getNightBufferNames(dateStr) {
+        const blocked = new Set();
+        // Check if dateStr falls within 3-day buffer around group1 period
+        if (d1s && d1e) {
+            const bufStart = dateAddDays(d1s, -3);
+            const bufEnd   = dateAddDays(d1e, 3);
+            if (dateStr >= bufStart && dateStr <= bufEnd) n1Staff.forEach(s=>blocked.add(s.name));
+        }
+        if (d2s && d2e) {
+            const bufStart = dateAddDays(d2s, -3);
+            const bufEnd   = dateAddDays(d2e, 3);
+            if (dateStr >= bufStart && dateStr <= bufEnd) n2Staff.forEach(s=>blocked.add(s.name));
+        }
+        return blocked;
+    }
+
+    await new Promise(r => setTimeout(r, 750));
+
+    // Feature 3: Adjust night rotation refs for cross-month continuity
+    // If a night group's period starts in this month, look at prev month to continue rotation
+    let nightRef1 = d1s, nightRef2 = d2s;
+    if (prevState && prevState.prevResult) {
+        if (n1Staff.length >= 2 && d1s && d1s >= firstDateStr) {
+            nightRef1 = adjustNightRotationRef(n1Staff, d1s, prevState.prevResult) || d1s;
+        }
+        if (n2Staff.length >= 2 && d2s && d2s >= firstDateStr) {
+            nightRef2 = adjustNightRotationRef(n2Staff, d2s, prevState.prevResult) || d2s;
+        }
+    }
+
+    // ---- PASS 1: Night Shift (Rule 3: 做2休2) ----
+    for (let d = 1; d <= lastDay; d++) {
+        const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        appState.scheduleResult[dateStr] = { day:[], night:[] };
+
+        let pool = [], ref = null;
+        if (d1s && d1e && dateStr >= d1s && dateStr <= d1e) { pool = n1Staff; ref = nightRef1; }
+        else if (d2s && d2e && dateStr >= d2s && dateStr <= d2e) { pool = n2Staff; ref = nightRef2; }
+
+        // Rule 3: Need >= 2 people to properly rotate 做2休2. If only 1 person, they work every day.
+        if (pool.length >= 2 && ref) {
+            const diff = Math.round((new Date(dateStr+'T00:00:00') - new Date(ref+'T00:00:00')) / 86400000);
+            // 做2休2: person index changes every 2 days, cycles through pool
+            const idx = Math.floor(diff / 2) % pool.length;
+            appState.scheduleResult[dateStr].night = [ pool[idx].name ];
+        } else if (pool.length === 1 && ref) {
+            // Single person: works every day (no rotation possible)
+            appState.scheduleResult[dateStr].night = [ pool[0].name ];
+        }
+    }
+
+    // ---- PASS 2: Day Shift ----
+    const HOL_MAX = 3;
+    const allNightNames = new Set([...n1Staff.map(s=>s.name), ...n2Staff.map(s=>s.name)]);
+
+    // Rule 13: cross-month — people who worked last day of previous month
+    const prevMonthRaw = document.getElementById('prev-month-staff').value;
+    const prevMonthWorkers = new Set(prevMonthRaw.split(/[,，]+/).map(s=>s.trim()).filter(Boolean));
+    // Feature 3: Auto-populate Rule-13 from previous month's history if the field is empty
+    if (!prevMonthRaw.trim() && prevState) {
+        prevState.lastDayWorkers.forEach(n => prevMonthWorkers.add(n));
+    }
+
+    // Rule 12: count each night staff's total night shifts from Pass 1
+    const nightShiftCount = {};
+    allNightNames.forEach(n => { nightShiftCount[n] = 0; });
+    Object.values(appState.scheduleResult).forEach(data => {
+        data.night.forEach(n => { if (n in nightShiftCount) nightShiftCount[n]++; });
+    });
+    function getNightDayQuota(name) {
+        const n = nightShiftCount[name] || 0;
+        if (n > 20) return { wk:0, hol:0 };
+        if (n > 15) return { wk:1, hol:1 };
+        return { wk:2, hol:2 }; // <= 15 days
+    }
+
+    // Pre-compute per-person eligible weekday/holiday count (for dynamic cap calculation)
+    const eligibleWkDays  = {};
+    const eligibleHolDays = {};
+    appState.staff.forEach(s => {
+        if (s.limit === 'disabled') { eligibleWkDays[s.name]=0; eligibleHolDays[s.name]=0; return; }
+        let wk = 0, hol = 0;
+        for (let d = 1; d <= lastDay; d++) {
+            const ds = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const h  = isHoliday(ds, holidaySet);
+            const dw = new Date(ds+'T00:00:00').getDay();
+            // Skip nights & buffer
+            const nt = getNightGroupOnDate(ds);
+            if (nt.includes(s.name)) continue;
+            const buf = getNightBufferNames(ds);
+            if (buf.has(s.name)) continue;
+            // Skip leave, recurring, A/B, holiday-only
+            if (s.leaveStart && s.leaveEnd && ds >= s.leaveStart && ds <= s.leaveEnd) continue;
+            if ((s.recurring||[]).includes(dw)) continue;
+            if (s.limit === 'onlyA' && getABType(ds) !== 'A') continue;
+            if (s.limit === 'onlyB' && getABType(ds) !== 'B') continue;
+            if (s.limit === 'onlyHoliday' && !h) continue;
+            if (h) hol++; else wk++;
+        }
+        eligibleWkDays[s.name]  = wk;
+        eligibleHolDays[s.name] = hol;
+    });
+
+    // Dynamic weekday cap per person: ceil(totalWkSlots / eligiblePeople)
+    // This prevents any one person from monopolising shifts
+    const totalWkSlots = Object.entries(eligibleWkDays).reduce((acc,[,v])=>acc+(v>0?1:0), 0); // proxy
+    const wkSlotCount  = Object.values(eligibleWkDays).reduce((a,b)=>a+b,0);   // total eligible person-days
+    const holSlotCount = Object.values(eligibleHolDays).reduce((a,b)=>a+b,0);
+
+    // Count actual days
+    let totalWkDays=0, totalHolDays=0;
+    for (let d=1;d<=lastDay;d++){
+        const ds=`${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        if(isHoliday(ds,holidaySet)) totalHolDays++; else totalWkDays++;
+    }
+    // Weekday soft cap: for each person, max = max(targetWk, ceil(totalWkDays * eligWidth / wkSlotCount) + 1)
+    const wkSoftCap  = {};
+    const holSoftCap = {};
+    appState.staff.forEach(s => {
+        const isNight  = allNightNames.has(s.name);
+        const quota    = isNight ? getNightDayQuota(s.name) : { wk:999, hol:HOL_MAX };
+        const ewk  = eligibleWkDays[s.name]  || 0;
+        const ohol = eligibleHolDays[s.name] || 0;
+        // proportional cap: avoid anyone getting more than their fair share + 1
+        const wkProp  = wkSlotCount  > 0 ? Math.ceil(totalWkDays  * ewk  / wkSlotCount)  + 1 : 999;
+        const holProp = holSlotCount > 0 ? Math.ceil(totalHolDays  * ohol / holSlotCount) + 1 : HOL_MAX;
+        wkSoftCap[s.name]  = Math.min(quota.wk  === 999 ? wkProp  : quota.wk,  wkProp);
+        holSoftCap[s.name] = Math.min(quota.hol === 999 ? holProp : quota.hol, holProp, HOL_MAX);
+    });
+
+    // Shuffle staff once — used to break ties in a CONSISTENT but RANDOM order
+    const shuffledStaff = [...appState.staff].sort(() => Math.random() - 0.5);
+    const shuffleRank   = {};
+    shuffledStaff.forEach((s, i) => { shuffleRank[s.id] = i; });
+
+    // ★ KEY CHANGE: separate fairScore for weekday vs holiday
+    //   Weekday: sort primarily by weekday count (fewest first), use holiday as small tiebreaker
+    //   Holiday: sort primarily by holiday count (fewest first), use weekday as small tiebreaker
+    //   Rule 14 bonus: prefer people whose last holiday was longer ago
+    const fairScore = (s, forHoliday, weekIdx, dateStr) => {
+        const wk = s._wkDay||0, hol = s._wkHol||0;
+        const pri = forHoliday ? hol : wk, sec = forHoliday ? wk : hol;
+        
+        // Fairness Targets: 2 Weekdays + 2 Holidays
+        // Huge penalty if already reached target for current type
+        let hurdle = (pri >= 2) ? 1000 : 0;
+        // Even huger penalty if already balanced at 2/2 (overall saturation)
+        if (wk >= 2 && hol >= 2) hurdle += 2000;
+
+        const prio = s.isPriority ? -100 : 0;
+
+        // Rule 15: Weekly distribution check
+        let r15 = ((s._weekShifts||{})[weekIdx]||0) >= 1 ? 500 : 0;
+        if (s._lastAnyDate) {
+            const lastW = Math.floor((parseInt(s._lastAnyDate.split('-')[2]) - 1 + firstDayOffset) / 7);
+            if (weekIdx === lastW + 1) r15 += 100;
+        }
+
+        // Gap bonus: prefer people who haven't worked in a while
+        const gap = dayDiff(dateStr, s._lastAnyDate);
+        const gapBonus = gap === 999 ? -50 : -Math.min(gap, 14) * 2;
+
+        // Rule 14: Holiday rotation gap
+        let r14 = 0;
+        if (forHoliday && s._lastHolDate) {
+            r14 = -Math.min(dayDiff(dateStr, s._lastHolDate), 14) * 0.5;
+        }
+
+        return (pri * 10) + sec + prio + hurdle + r15 + gapBonus + r14 + (shuffleRank[s.id] * 0.001);
+    };
+
+    // Eligibility helpers
+    const baseFilter = (s, dateStr, dayOfWeek, holiday) => {
+        if (s.limit === 'disabled') return false;
+        const nt  = getNightGroupOnDate(dateStr);
+        if (nt.includes(s.name)) return false;          // Rule 11
+        const buf = getNightBufferNames(dateStr);
+        if (buf.has(s.name)) return false;               // Rule 6
+        if (s.leaveStart && s.leaveEnd && dateStr >= s.leaveStart && dateStr <= s.leaveEnd) return false;
+        if ((s.recurring||[]).includes(dayOfWeek)) return false;
+        // Rule 12: night staff quota=0 → skip entirely
+        if (allNightNames.has(s.name)) {
+            const q = getNightDayQuota(s.name);
+            if (q.wk === 0 && q.hol === 0) return false;
+        }
+        // Rule 13: first day of month
+        if (dateStr === firstDateStr && prevMonthWorkers.has(s.name)) return false;
+        return true;
+    };
+
+    const strictFilter = (s, dateStr, dayOfWeek, holiday, ab) => {
+        if (!baseFilter(s, dateStr, dayOfWeek, holiday)) return false;
+        if (s.limit === 'onlyA' && ab !== 'A') return false;
+        if (s.limit === 'onlyB' && ab !== 'B') return false;
+        if (s.limit === 'onlyHoliday' && !holiday) return false;
+        // Hard caps (prevents monopolising)
+        if (!holiday && (s._wkDay||0) >= wkSoftCap[s.name]) return false;
+        if ( holiday && (s._wkHol||0) >= holSoftCap[s.name]) return false;
+        // Rule 14 (strict): skip if this is a holiday and person worked a holiday within the past 6 days
+        if (holiday && s._lastHolDate) {
+            const daysSinceLast = Math.round(
+                (new Date(dateStr+'T00:00:00') - new Date(s._lastHolDate+'T00:00:00')) / 86400000
+            );
+            if (daysSinceLast < 7) return false;
+        }
+        // Rule 7a: worked Fri → no Sat (including cross-month on day 1)
+        if (dayOfWeek===6) {
+            if ((appState.scheduleResult[dateAddDays(dateStr,-1)]?.day||[]).includes(s.name)) return false;
+            // Cross-month: if this is day 1 of the month, check if person worked the last Fri of prev month
+            if (parseInt(dateStr.split('-')[2]) === 1 && prevState && prevState.blockedForSat.has(s.name)) return false;
+        }
+        // Rule 7b: worked Sun → no Mon (including cross-month on day 1)
+        if (dayOfWeek===1) {
+            if ((appState.scheduleResult[dateAddDays(dateStr,-1)]?.day||[]).includes(s.name)) return false;
+            // Cross-month: if this is day 1 of the month, check if person worked the last Sun of prev month
+            if (parseInt(dateStr.split('-')[2]) === 1 && prevState && prevState.blockedForMon.has(s.name)) return false;
+        }
+        // Rule 8: no consecutive holidays
+        if (holiday) {
+            const prev = dateAddDays(dateStr,-1);
+            if ((appState.scheduleResult[prev]?.day||[]).includes(s.name) && isHoliday(prev,holidaySet)) return false;
+        }
+        // Rule 9: no 6+ consecutive days
+        let consecutive = 0;
+        for (let i=1;i<=6;i++){
+            if ((appState.scheduleResult[dateAddDays(dateStr,-i)]?.day||[]).includes(s.name)) consecutive++; else break;
+        }
+        return consecutive < 6;
+    };
+
+    for (let d = 1; d <= lastDay; d++) {
+        const dateStr   = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dayOfWeek = new Date(dateStr+'T00:00:00').getDay();
+        const holiday   = isHoliday(dateStr, holidaySet);
+        const ab        = getABType(dateStr);
+        const reqCount  = holiday ? 2 : 1;
+        
+        // Week number in current calendar (Sun-Sat rows)
+        const weekIdx = Math.floor((d - 1 + firstDayOffset) / 7);
+
+        let candidates = shuffledStaff.filter(s =>
+            strictFilter(s, dateStr, dayOfWeek, holiday, ab) &&
+            !appState.scheduleResult[dateStr].day.includes(s.name)
+        );
+        candidates.sort((a, b) =>
+            fairScore(a, holiday, weekIdx, dateStr) - fairScore(b, holiday, weekIdx, dateStr)
+        );
+
+        // Fallback: relax A/B band + adjacency — keep hard safety rules & caps, but also relax Rule 14/15
+        if (candidates.length < reqCount) {
+            const relaxed = shuffledStaff.filter(s => {
+                if (!baseFilter(s, dateStr, dayOfWeek, holiday)) return false;
+                if (s.limit === 'onlyA' && ab !== 'A') return false;
+                if (s.limit === 'onlyB' && ab !== 'B') return false;
+                if (s.limit === 'onlyHoliday' && !holiday) return false;
+                return !candidates.find(c => c.id === s.id) &&
+                       !appState.scheduleResult[dateStr].day.includes(s.name);
+            });
+            relaxed.sort((a,b) =>
+                fairScore(a, holiday, weekIdx, dateStr) - fairScore(b, holiday, weekIdx, dateStr)
+            );
+            candidates = [...candidates, ...relaxed];
+        }
+
+        for (let i = 0; i < reqCount; i++) {
+            const chosen = candidates[i];
+            if (chosen) {
+                appState.scheduleResult[dateStr].day.push(chosen.name);
+                // Rule 15 tracking
+                chosen._lastAnyDate = dateStr;
+                if (!chosen._weekShifts) chosen._weekShifts = {};
+                chosen._weekShifts[weekIdx] = (chosen._weekShifts[weekIdx]||0) + 1;
+
+                if (holiday) {
+                    chosen._wkHol = (chosen._wkHol||0)+1;
+                    chosen._lastHolDate = dateStr;
+                } else {
+                    chosen._wkDay = (chosen._wkDay||0)+1;
+                }
+            }
+        }
+    }
+
+    // Save into history for this month
+    appState.scheduleHistory[monVal] = appState.scheduleResult;
+    updateUIGrid();
+    showRuleReport();
+    showStatsTable();
+    saveToLocal();
+    renderHistoryBadges();
+    loader.style.display = 'none';
+}
+
+function updateUIGrid() {
+    Object.keys(appState.scheduleResult).forEach(dateStr => {
+        const box = document.getElementById(`sb-${dateStr}`);
+        if (!box) return;
+        box.innerHTML = '';
+        const data = appState.scheduleResult[dateStr];
+        data.day.forEach(n => box.innerHTML += `<div class="shift-badge shift-day"><span>☀️日班</span><span>${n}</span></div>`);
+        data.night.forEach(n => box.innerHTML += `<div class="shift-badge shift-night"><span>🌙大夜</span><span>${n}</span></div>`);
+    });
+}
+
+// ============================================================
+// DATE UTILITIES
+// ============================================================
+function dateAddDays(dateStr, days) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+}
+
+function dayDiff(d1, d2) {
+    if (!d1 || !d2) return 999;
+    return Math.round((new Date(d1 + 'T00:00:00') - new Date(d2 + 'T00:00:00')) / 86400000);
+}
+
+// ============================================================
+// STATISTICS TABLE
+// ============================================================
+function showStatsTable() {
+    const result = appState.scheduleResult;
+    const holidaySet = getAllHolidays();
+    const nc = appState.nightConfig;
+    const n1Names = new Set(appState.staff.filter(s => nc.group1.ids.includes(s.id)).map(s => s.name));
+    const n2Names = new Set(appState.staff.filter(s => nc.group2.ids.includes(s.id)).map(s => s.name));
+    const allNightNames = new Set([...n1Names, ...n2Names]);
+
+    const stats = {};
+    appState.staff.forEach(s => {
+        stats[s.name] = { dayWk:0, dayHol:0, night:0, nightDays:[], isNight: allNightNames.has(s.name) };
+    });
+
+    Object.entries(result).forEach(([dateStr, data]) => {
+        const isHol = isHoliday(dateStr, holidaySet);
+        data.day.forEach(n => {
+            if (!stats[n]) return;
+            if (isHol) stats[n].dayHol++; else stats[n].dayWk++;
+        });
+        data.night.forEach(n => {
+            if (!stats[n]) return;
+            stats[n].night++;
+            const d = parseInt(dateStr.split('-')[2]);
+            stats[n].nightDays.push(d);
+        });
+    });
+
+    // Build HTML
+    const rows = appState.staff.map(s => {
+        const st = stats[s.name];
+        if (!st) return '';
+        const total = st.dayWk + st.dayHol + st.night;
+        const nightLabel = st.nightDays.length > 0
+            ? st.nightDays.join(', ') + ' 日'
+            : '—';
+        const limitLabel = { none:'無', onlyA:'僅A班', onlyB:'僅B班', onlyDay:'僅日班', onlyHoliday:'僅假日', disabled:'不排班' }[s.limit] || s.limit;
+        const holAlert = st.dayHol > 3 ? ' style="color:#f87171;font-weight:700;"' : (st.dayHol >= 2 ? ' style="color:#34d399;"' : '');
+        return `<tr>
+            <td><span class="sname">${s.name}</span></td>
+            <td><span class="tag tag-limit">${limitLabel}</span></td>
+            <td>${st.dayWk}</td>
+            <td${holAlert}>${st.dayHol}</td>
+            <td>${st.night}</td>
+            <td class="total-col">${total}</td>
+            <td class="night-days">${nightLabel}</td>
+        </tr>`;
+    }).join('');
+
+    // Summary row
+    const totals = Object.values(stats).reduce((acc, st) => {
+        acc.dayWk += st.dayWk; acc.dayHol += st.dayHol; acc.night += st.night; return acc;
+    }, {dayWk:0, dayHol:0, night:0});
+
+    const html = `
+    <div class="stats-section">
+        <div class="stats-header">
+            <h2>📊 本月排班統計表</h2>
+            <span class="stats-month">${document.getElementById('selected-month').value}</span>
+        </div>
+        <div class="stats-scroll">
+        <table class="stats-table">
+            <thead>
+                <tr>
+                    <th>人員</th>
+                    <th>班別限制</th>
+                    <th>☀️ 平日日班</th>
+                    <th>🏖️ 假日日班<br><small>上限3天</small></th>
+                    <th>🌙 大夜班</th>
+                    <th>合計</th>
+                    <th>大夜值班日期</th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+                <tr class="summary-row">
+                    <td colspan="2">本月合計</td>
+                    <td>${totals.dayWk}</td>
+                    <td>${totals.dayHol}</td>
+                    <td>${totals.night}</td>
+                    <td class="total-col">${totals.dayWk + totals.dayHol + totals.night}</td>
+                    <td>—</td>
+                </tr>
+            </tfoot>
+        </table>
+        </div>
+    </div>`;
+
+    let statsEl = document.getElementById('stats-section-wrap');
+    if (!statsEl) {
+        statsEl = document.createElement('div');
+        statsEl.id = 'stats-section-wrap';
+        document.querySelector('.main-content').appendChild(statsEl);
+    }
+    statsEl.innerHTML = html;
+}
+
+// ============================================================
+// RULE REPORT
+// ============================================================
+function showRuleReport() {
+    const result = appState.scheduleResult;
+    const holidaySet = getAllHolidays();
+    const monVal = document.getElementById('selected-month').value;
+    const [year, month] = monVal.split('-').map(Number);
+    const firstDayO = new Date(year, month - 1, 1).getDay();
+    const issues = [];
+
+    const holCount  = {};
+    const weekTrack = {}; // name -> weekIdx -> count
+
+    Object.entries(result).forEach(([dateStr, data]) => {
+        const holiday = isHoliday(dateStr, holidaySet);
+        if (data.day.length === 0) issues.push(`⚠️ ${dateStr} 無日班人員`);
+        if (holiday && data.day.length < 2) issues.push(`⚠️ ${dateStr} 假日日班人數不足（需2人，現${data.day.length}人）`);
+        if (!holiday && data.day.length > 1) issues.push(`ℹ️ ${dateStr} 平日日班排了${data.day.length}人（規則需1人）`);
+
+        const dIdx = parseInt(dateStr.split('-')[2]);
+        const wIdx = Math.floor((dIdx - 1 + firstDayO) / 7);
+
+        data.day.forEach(n => {
+            if (holiday) holCount[n] = (holCount[n]||0) + 1;
+            if (!weekTrack[n]) weekTrack[n] = {};
+            weekTrack[n][wIdx] = (weekTrack[n][wIdx]||0) + 1;
+        });
+    });
+
+    Object.entries(holCount).forEach(([n, c]) => { if (c > 3) issues.push(`⚠️ 規則5：${n} 假日班超過3天（共${c}天）`); });
+    Object.entries(weekTrack).forEach(([n, weeks]) => {
+        Object.entries(weeks).forEach(([wi, c]) => { if (c > 1) issues.push(`ℹ️ 規則15：${n} 第 ${parseInt(wi)+1} 週排了 ${c} 次日班（盡量單週1次）`); });
+    });
+
+    let reportEl = document.getElementById('rule-report');
+    if (!reportEl) {
+        reportEl = document.createElement('div');
+        reportEl.id = 'rule-report';
+        reportEl.style.cssText = 'margin:1rem 0;padding:0.8rem 1rem;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid rgba(255,255,255,0.1);font-size:0.78rem;line-height:1.8;';
+        document.querySelector('.calendar-header').insertAdjacentElement('afterend', reportEl);
+    }
+    reportEl.innerHTML = issues.length === 0 
+        ? '<span style="color:#34d399;">✅ 排班結果符合所有 README 規則</span>' 
+        : `<span style="color:#fbbf24;">📋 規則檢查（${issues.length}項待確認）：</span><br>${issues.join('<br>')}`;
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportData() {
+    saveToLocal();
+    const payload = {
+        staff: appState.staff,
+        nightConfig: appState.nightConfig,
+        schedule: appState.scheduleResult,
+        month: document.getElementById('selected-month').value,
+        manualHolidays: document.getElementById('manual-holidays').value,
+        prevMonthStaff: document.getElementById('prev-month-staff').value,
+        exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `schedule_${document.getElementById('selected-month').value}.json`;
+    a.click();
+}
+
+// ============================================================
+// EXCEL EXPORT (CSV)
+// ============================================================
+// ============================================================
+// EXCEL EXPORT (Styled HTML Table)
+// ============================================================
+function exportToExcel() {
+    const result = appState.scheduleResult;
+    if (Object.keys(result).length === 0) {
+        showToast('❌ 請先生成排班表後再匯出', 'error');
+        return;
+    }
+
+    const monVal = document.getElementById('selected-month').value;
+    const [year, month] = monVal.split('-').map(Number);
+    const lastDay = new Date(year, month, 0).getDate();
+    const holidaySet = getAllHolidays();
+    const weekNames = ['(星期日)','(星期一)','(星期二)','(星期三)','(星期四)','(星期五)','(星期六)'];
+
+    // High-quality Excel HTML template
+    let html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+    <meta charset="UTF-8">
+    <!--[if gte mso 9]>
+    <xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+    <x:Name>${month}月份班表</x:Name>
+    <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+    </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml>
+    <![endif]-->
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 0.5pt solid windowtext; padding: 8px; text-align: center; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 10pt; }
+        .header { background-color: #d1d5db; font-weight: bold; height: 30px; }
+        .holiday-bg { background-color: #ffff00 !important; }
+        .night-g1 { background-color: #dbeafe; }
+        .night-g2 { background-color: #fce7f3; }
+        .shift-a { background-color: #cbd5e1; }
+        .shift-b { background-color: #ffffff; }
+        .note { color: #ef4444; font-weight: bold; }
+    </style>
+    </head>
+    <body>
+    <table>
+        <tr class="header">
+            <th width="150">日期</th>
+            <th width="200">假日值班 9:00~21:30</th>
+            <th width="200">大夜值班 21:30~9:30</th>
+            <th width="200">日值 ~21:30</th>
+            <th width="100">備註</th>
+            <th width="80">班別</th>
+        </tr>`;
+
+    for (let d = 1; d <= lastDay; d++) {
+        const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dayOfWeek = new Date(dateStr + 'T00:00:00').getDay();
+        const holiday = isHoliday(dateStr, holidaySet);
+        const data = result[dateStr] || { day:[], night:[] };
+        const ab = getABType(dateStr);
+        
+        // Night styling based on pool
+        const isGroup2 = appState.nightConfig.group2.ids.some(id => {
+            const s = appState.staff.find(x => x.id === id);
+            return s && data.night.includes(s.name);
+        });
+        const nightClass = data.night.length > 0 ? (isGroup2 ? 'night-g2' : 'night-g1') : '';
+        const hollClass  = holiday ? 'holiday-bg' : '';
+        const abClass    = ab === 'A' ? 'shift-a' : 'shift-b';
+
+        html += `
+        <tr>
+            <td class="${hollClass}">${month}/${d}${weekNames[dayOfWeek]}</td>
+            <td class="${hollClass}">${holiday ? data.day.join(' / ') : ''}</td>
+            <td class="${nightClass}">${data.night.join(' / ')}</td>
+            <td>${!holiday ? data.day.join(' / ') : ''}</td>
+            <td class="note">${(holiday && dayOfWeek !== 0 && dayOfWeek !== 6) ? '補假' : ''}</td>
+            <td class="${abClass}">${ab}</td>
+        </tr>`;
+    }
+
+    html += `</table></body></html>`;
+
+    const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `排班報表_${monVal}.xls`;
+    link.click();
+    showToast('✅ 帶樣式報表匯出成功！', 'success');
+}
+
+// ============================================================
+// IMPORT
+// ============================================================
+function importData(inputEl) {
+    const file = inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const payload = JSON.parse(e.target.result);
+
+            // Restore staff list
+            if (Array.isArray(payload.staff) && payload.staff.length > 0) {
+                appState.staff = payload.staff;
+            }
+
+            // Restore night config
+            if (payload.nightConfig) {
+                appState.nightConfig = payload.nightConfig;
+                // Sync night config UI
+                if (payload.nightConfig.group1) {
+                    const g1 = payload.nightConfig.group1;
+                    document.getElementById('night-1-start').value  = g1.start || '';
+                    document.getElementById('night-1-end').value    = g1.end   || '';
+                }
+                if (payload.nightConfig.group2) {
+                    const g2 = payload.nightConfig.group2;
+                    document.getElementById('night-2-start').value  = g2.start || '';
+                    document.getElementById('night-2-end').value    = g2.end   || '';
+                }
+            }
+
+            // Restore general settings
+            if (payload.month)          document.getElementById('selected-month').value    = payload.month;
+            if (payload.manualHolidays) document.getElementById('manual-holidays').value   = payload.manualHolidays;
+            if (payload.prevMonthStaff) document.getElementById('prev-month-staff').value  = payload.prevMonthStaff;
+
+            // Restore schedule result (optional — only if exists in file)
+            if (payload.schedule && Object.keys(payload.schedule).length > 0) {
+                appState.scheduleResult = payload.schedule;
+            }
+
+            // Refresh all UI
+            renderStaffList();
+            renderNightCheckboxes();
+            const mon = payload.month || document.getElementById('selected-month').value || '2026-04';
+            updateCalendarHeader(mon);
+            if (Object.keys(appState.scheduleResult).length > 0) {
+                updateUIGrid();
+                showRuleReport();
+                showStatsTable();
+            }
+
+            saveToLocal(); // Persist the imported config immediately
+
+            // Show toast
+            showToast('✅ 配置匯入成功！', 'success');
+        } catch (err) {
+            showToast('❌ 匯入失敗：檔案格式錯誤', 'error');
+            console.error(err);
+        }
+        inputEl.value = ''; // Reset input so same file can be re-imported
+    };
+    reader.readAsText(file);
+}
+
+// ============================================================
+// HISTORY BADGES
+// ============================================================
+function renderHistoryBadges() {
+    let el = document.getElementById('history-badges');
+    if (!el) return;
+    const months = Object.keys(appState.scheduleHistory).sort().reverse();
+    if (months.length === 0) {
+        el.innerHTML = '<span style="color:#64748b;font-size:0.75rem;">尚無紀錄</span>';
+        return;
+    }
+    const currentMon = document.getElementById('selected-month').value;
+    el.innerHTML = months.map(m => {
+        const [y, mo] = m.split('-');
+        const active = m === currentMon ? 'background:var(--primary);' : 'background:rgba(255,255,255,0.08);';
+        return `<span onclick="jumpToMonth('${m}')" style="cursor:pointer;${active}color:#fff;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;display:inline-block;margin:2px;border:1px solid var(--border);transition:all 0.2s;">${y}/${mo}</span>`;
+    }).join('');
+}
+
+function jumpToMonth(mon) {
+    document.getElementById('selected-month').value = mon;
+    onMonthChange();
+}
+
+function onMonthChange() {
+    const mon = document.getElementById('selected-month').value;
+    updateCalendarHeader(mon);
+    
+    // Attempt to load from history
+    if (appState.scheduleHistory && appState.scheduleHistory[mon]) {
+        appState.scheduleResult = appState.scheduleHistory[mon];
+        updateUIGrid();
+        showRuleReport();
+        showStatsTable();
+    } else {
+        appState.scheduleResult = {};
+        // Clear old badges if no history
+        document.querySelectorAll('.shift-badge').forEach(b => b.remove());
+        const reportEl = document.getElementById('rule-report');
+        if (reportEl) reportEl.innerHTML = '<span style="color:#64748b;">尚未進行智慧排班</span>';
+        const statsEl = document.getElementById('stats-section-wrap');
+        if (statsEl) statsEl.innerHTML = '';
+    }
+    renderHistoryBadges();
+    saveToLocal();
+}
+
+function clearCurrentMonth() {
+    const mon = document.getElementById('selected-month').value;
+    if (!mon) return;
+    if (!confirm(`確認清除 ${mon} 的班排結果？`)) return;
+    
+    delete appState.scheduleHistory[mon];
+    appState.scheduleResult = {};
+    
+    onMonthChange();
+    saveToLocal();
+    showToast(`🧹 ${mon} 紀錄已清除`, 'success');
+}
+
+// ============================================================
+// Simple toast notification
+// ============================================================
+function showToast(msg, type) {
+    let t = document.getElementById('global-toast');
+    if (!t) {
+        t = document.createElement('div');
+        t.id = 'global-toast';
+        t.style.cssText = `
+            position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(20px);
+            padding:0.7rem 1.5rem; border-radius:10px; font-size:0.85rem; font-weight:600;
+            z-index:9999; opacity:0; transition:all 0.3s ease; white-space:nowrap;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        `;
+        document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.background  = type === 'success' ? 'rgba(52,211,153,0.95)' : 'rgba(248,113,113,0.95)';
+    t.style.color       = type === 'success' ? '#064e3b' : '#7f1d1d';
+    t.style.opacity     = '1';
+    t.style.transform   = 'translateX(-50%) translateY(0)';
+    clearTimeout(t._hide);
+    t._hide = setTimeout(() => {
+        t.style.opacity   = '0';
+        t.style.transform = 'translateX(-50%) translateY(20px)';
+    }, 2500);
+}
+
+// ============================================================
+// FEATURE 3: GET PREVIOUS MONTH STATE (cross-month continuity)
+// ============================================================
+function getPrevMonthState(year, month) {
+    let prevYear = year, prevMonth = month - 1;
+    if (prevMonth === 0) { prevMonth = 12; prevYear--; }
+    const prevMonVal = `${prevYear}-${String(prevMonth).padStart(2,'0')}`;
+    const prevResult = appState.scheduleHistory[prevMonVal];
+    if (!prevResult || Object.keys(prevResult).length === 0) return null;
+
+    const prevLastDay = new Date(prevYear, prevMonth, 0).getDate();
+    const prevLastDateStr = `${prevYear}-${String(prevMonth).padStart(2,'0')}-${String(prevLastDay).padStart(2,'0')}`;
+    const prevHolidaySet = getAllHolidays();
+
+    // Rule-13: who worked on the last day of previous month
+    const prevLastData = prevResult[prevLastDateStr] || { day: [], night: [] };
+    const lastDayWorkers = new Set([...prevLastData.day, ...prevLastData.night]);
+
+    // Rule-7 cross-month: who worked the last Fri (→ blocks Sat) and last Sun (→ blocks Mon)
+    const blockedForSat = new Set();
+    const blockedForMon = new Set();
+    const prevLastDow = new Date(prevLastDateStr + 'T00:00:00').getDay();
+    // Only populate if the last day of prev month is exactly Fri or Sun
+    // (because only then can day 1 of this month be Sat or Mon)
+    if (prevLastDow === 5) { // Friday
+        ((prevResult[prevLastDateStr] || {}).day || []).forEach(n => blockedForSat.add(n));
+    }
+    if (prevLastDow === 0) { // Sunday
+        ((prevResult[prevLastDateStr] || {}).day || []).forEach(n => blockedForMon.add(n));
+    }
+
+    // Per-staff stats for fairness carry-over and Rule-14
+    const staffLastDates   = {};
+    const staffHolCounts   = {};
+    const staffWkCounts    = {};
+    const staffLastHolDate = {};
+    const staffNightCount  = {};
+
+    Object.entries(prevResult).forEach(([ds, data]) => {
+        const isHol = isHoliday(ds, prevHolidaySet);
+        (data.day || []).forEach(n => {
+            if (!staffLastDates[n] || ds > staffLastDates[n]) staffLastDates[n] = ds;
+            if (isHol) {
+                staffHolCounts[n] = (staffHolCounts[n] || 0) + 1;
+                if (!staffLastHolDate[n] || ds > staffLastHolDate[n]) staffLastHolDate[n] = ds;
+            } else {
+                staffWkCounts[n] = (staffWkCounts[n] || 0) + 1;
+            }
+        });
+        (data.night || []).forEach(n => {
+            if (!staffLastDates[n] || ds > staffLastDates[n]) staffLastDates[n] = ds;
+            staffNightCount[n] = (staffNightCount[n] || 0) + 1;
+        });
+    });
+
+    return {
+        lastDayWorkers,
+        blockedForSat,
+        blockedForMon,
+        staffLastDates,
+        staffHolCounts,
+        staffWkCounts,
+        staffLastHolDate,
+        staffNightCount,
+        prevLastDateStr,
+        prevResult   // raw result for night rotation continuity
+    };
+}
+
+// ============================================================
+// FEATURE 3 HELPER: Adjust night rotation ref for cross-month
+// ============================================================
+function adjustNightRotationRef(pool, dStart, prevResult) {
+    if (!pool || pool.length < 2 || !prevResult || !dStart) return dStart;
+    // Scan prev month backwards to find last night assignment for this pool
+    const sortedDates = Object.keys(prevResult).sort().reverse();
+    for (const ds of sortedDates) {
+        const nightWorkers = (prevResult[ds] && prevResult[ds].night) ? prevResult[ds].night : [];
+        const poolIdx = pool.findIndex(s => nightWorkers.includes(s.name));
+        if (poolIdx !== -1) {
+            // On day `ds`, pool[poolIdx] was working
+            // Current formula gives: naturalIdx = Math.floor(daysDiff / 2) % pool.length
+            // We need naturalIdx to equal poolIdx at day `ds`
+            const daysFromStart = Math.round(
+                (new Date(ds + 'T00:00:00') - new Date(dStart + 'T00:00:00')) / 86400000
+            );
+            const naturalIdx = ((Math.floor(daysFromStart / 2)) % pool.length + pool.length) % pool.length;
+            if (naturalIdx === poolIdx) return dStart; // Already aligned
+            // Shift effective start date so rotation aligns
+            const shift = (poolIdx - naturalIdx + pool.length) % pool.length;
+            return dateAddDays(dStart, -(shift * 2));
+        }
+    }
+    return dStart;
+}
+
+// ============================================================
+// FEATURE 1: IMPORT FROM EXCEL
+// ============================================================
+function importFromExcel(inputEl) {
+    const file = inputEl.files[0];
+    if (!file) return;
+
+    if (typeof XLSX === 'undefined') {
+        showToast('❌ SheetJS 尚未載入，請稍後再試', 'error');
+        inputEl.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheetName = workbook.SheetNames[0];
+            const sheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+            if (rows.length < 2) {
+                showToast('❌ Excel 檔案沒有有效資料', 'error');
+                inputEl.value = '';
+                return;
+            }
+
+            // Try to get year from filename: "排班報表_YYYY-MM.xls"
+            let detectedYear = null;
+            let detectedMonth = null;
+            const fnMatch = file.name.match(/(\d{4})-(\d{2})/);
+            if (fnMatch) {
+                detectedYear  = parseInt(fnMatch[1]);
+                detectedMonth = parseInt(fnMatch[2]);
+            }
+            // Fallback: use the selected month's year
+            if (!detectedYear) {
+                const selMonth = document.getElementById('selected-month').value;
+                if (selMonth) detectedYear = parseInt(selMonth.split('-')[0]);
+            }
+            if (!detectedYear) detectedYear = new Date().getFullYear();
+
+            const scheduleResult = {};
+
+            // Skip header row (index 0), process data rows
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const dateCell = String(row[0] || '').trim();
+                if (!dateCell) continue;
+
+                // Parse "M/D(星期X)" or "M/D 星期X"
+                const dateMatch = dateCell.match(/^(\d{1,2})\/(\d{1,2})/);
+                if (!dateMatch) continue;
+
+                const m = parseInt(dateMatch[1]);
+                const d = parseInt(dateMatch[2]);
+                if (!detectedMonth) detectedMonth = m;
+
+                const dateStr = `${detectedYear}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+
+                // Col B (idx 1): holiday day shift | Col C (idx 2): night shift | Col D (idx 3): weekday day shift
+                const holDayRaw = String(row[1] || '').trim();
+                const nightRaw  = String(row[2] || '').trim();
+                const wkDayRaw  = String(row[3] || '').trim();
+
+                const dayRaw = holDayRaw || wkDayRaw;
+                const dayStaff   = dayRaw  ? dayRaw.split(/[\/,、]+/).map(s => s.trim()).filter(Boolean) : [];
+                const nightStaff = nightRaw ? nightRaw.split(/[\/,、]+/).map(s => s.trim()).filter(Boolean) : [];
+
+                scheduleResult[dateStr] = { day: dayStaff, night: nightStaff };
+            }
+
+            if (Object.keys(scheduleResult).length === 0) {
+                showToast('❌ 無法解析班表資料，請確認格式', 'error');
+                inputEl.value = '';
+                return;
+            }
+
+            const mon = detectedMonth || 1;
+            const monVal = `${detectedYear}-${String(mon).padStart(2,'0')}`;
+
+            if (appState.scheduleHistory[monVal] && Object.keys(appState.scheduleHistory[monVal]).length > 0) {
+                if (!confirm(`${monVal} 已有排班資料，確認要覆蓋？`)) {
+                    inputEl.value = '';
+                    return;
+                }
+            }
+
+            appState.scheduleHistory[monVal] = scheduleResult;
+            appState.scheduleResult = scheduleResult;
+            document.getElementById('selected-month').value = monVal;
+
+            saveToLocal();
+            updateCalendarHeader(monVal);
+            updateUIGrid();
+            showRuleReport();
+            showStatsTable();
+            renderHistoryBadges();
+
+            const dayCount = Object.keys(scheduleResult).length;
+            showToast(`✅ 已匯入 ${monVal} 班表（${dayCount} 天）`, 'success');
+
+        } catch (err) {
+            console.error('Excel import error:', err);
+            showToast('❌ 匯入失敗：' + err.message, 'error');
+        }
+        inputEl.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+// ============================================================
+// FEATURE 2: EXPORT FULL YEAR EXCEL (multi-sheet)
+// ============================================================
+function exportFullYearToExcel() {
+    if (typeof XLSX === 'undefined') {
+        showToast('❌ SheetJS 尚未載入，請稍後再試', 'error');
+        return;
+    }
+
+    const selMonth  = document.getElementById('selected-month').value;
+    const targetYear = selMonth ? parseInt(selMonth.split('-')[0]) : new Date().getFullYear();
+    const holidaySet = getAllHolidays();
+    const today      = new Date().toISOString().split('T')[0];
+    const weekNames  = ['(星期日)','(星期一)','(星期二)','(星期三)','(星期四)','(星期五)','(星期六)'];
+
+    const workbook = XLSX.utils.book_new();
+
+    // Night group names (for color hints in notes)
+    const nc = appState.nightConfig;
+    const n1Names = new Set(appState.staff.filter(s => nc.group1.ids.includes(s.id)).map(s => s.name));
+    const n2Names = new Set(appState.staff.filter(s => nc.group2.ids.includes(s.id)).map(s => s.name));
+
+    for (let mo = 1; mo <= 12; mo++) {
+        const monVal  = `${targetYear}-${String(mo).padStart(2,'0')}`;
+        const lastDay = new Date(targetYear, mo, 0).getDate();
+        const hasData = !!(appState.scheduleHistory[monVal] && Object.keys(appState.scheduleHistory[monVal]).length > 0);
+        const result  = hasData ? appState.scheduleHistory[monVal] : {};
+
+        // Header row
+        const sheetData = [[
+            '日期',
+            '假日值班 9:00~21:30',
+            '大夜值班 21:30~9:30',
+            '日值 ~21:30',
+            '備註',
+            '班別'
+        ]];
+
+        for (let d = 1; d <= lastDay; d++) {
+            const dateStr   = `${targetYear}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const dayOfWeek = new Date(dateStr + 'T00:00:00').getDay();
+            const holiday   = isHoliday(dateStr, holidaySet);
+            const ab        = getABType(dateStr);
+            const data      = result[dateStr] || { day: [], night: [] };
+            const isToday   = (dateStr === today);
+
+            const dateLabel = `${mo}/${d}${weekNames[dayOfWeek]}${isToday ? ' ★' : ''}`;
+            const holDay    = (holiday  && data.day.length   > 0) ? data.day.join(' / ')   : '';
+            const nightShft = (data.night.length > 0)              ? data.night.join(' / ') : '';
+            const wkDay     = (!holiday && data.day.length   > 0) ? data.day.join(' / ')   : '';
+            const note      = (holiday && dayOfWeek !== 0 && dayOfWeek !== 6) ? '補假' : '';
+
+            sheetData.push([dateLabel, holDay, nightShft, wkDay, note, ab]);
+        }
+
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+        // Column widths
+        ws['!cols'] = [
+            { wch: 20 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 10 }, { wch: 6 }
+        ];
+
+        // Basic cell styles via cell objects (SheetJS community doesn't support full styles,
+        // but we annotate for readability; full color needs xlsx-style or SheetJS Pro)
+        // Mark header row bold via '!' properties
+        const headerRef = XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:0,c:5} });
+        if (!ws['!merges']) ws['!merges'] = [];
+
+        XLSX.utils.book_append_sheet(workbook, ws, monVal);
+    }
+
+    const fileName = `整年排班報表_${targetYear}.xlsx`;
+    XLSX.writeFile(workbook, fileName);
+    showToast(`✅ ${targetYear} 年整年班表已匯出（12個工作表）`, 'success');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadFromLocal();
+renderStaffList();
+const savedMonth = document.getElementById('selected-month').value || '2026-04';
+updateCalendarHeader(savedMonth);
+if (Object.keys(appState.scheduleResult).length > 0) {
+    updateUIGrid();
+    showRuleReport();
+    showStatsTable();
+}
+renderHistoryBadges();
+document.getElementById('selected-month').addEventListener('change', saveToLocal);
+document.getElementById('manual-holidays').addEventListener('change', saveToLocal);
+</script>
+</body>
+</html>

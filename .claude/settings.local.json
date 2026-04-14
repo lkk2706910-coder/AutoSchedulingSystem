@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh auth:*)",
+      "Bash(cmd.exe /c \"gh --version\")",
+      "Bash(cmd.exe /c \"where gh 2>&1\")",
+      "Bash(cmd.exe /c \"where gh\")",
+      "Bash(echo \"exit: $?\")",
+      "Bash(powershell.exe -Command \"Get-Command gh -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source; if \\(-not \\(Get-Command gh -ErrorAction SilentlyContinue\\)\\) { Write-Output 'NOT FOUND' }\")",
+      "Bash(git --version)",
+      "Bash(powershell.exe -Command \"Get-Command git | Select-Object -ExpandProperty Source\")",
+      "Bash(winget install:*)",
+      "Bash(powershell.exe -Command \"& 'C:\\\\Program Files\\\\GitHub CLI\\\\gh.exe' --version 2>&1\")",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Users/lkk27/AppData/Local/Programs/**)",
+      "Read(//c/Program Files//**)",
+      "Bash(cmd.exe /c \"where gh && gh --version\")",
+      "Bash(cmd /c \"where gh\")",
+      "Bash(export PATH=\"$PATH:/c/Users/lkk27/AppData/Local/Microsoft/WinGet/Packages/GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe/tools\")",
+      "Bash(gh --version)",
+      "Read(//c/Program Files \\(x86\\)//**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Read(//c/ProgramData//**)",
+      "Bash(powershell.exe -NonInteractive -Command \"dir 'C:\\\\Program Files' | Select-Object Name\")",
+      "Bash(powershell.exe -NonInteractive -File -)",
+      "Bash(powershell.exe -Command \"gh --version\")",
+      "Bash(powershell.exe -Command \"& 'C:\\\\Program Files\\\\GitHub CLI\\\\gh.exe' --version\")",
+      "Bash(powershell.exe -Command \"Get-ChildItem 'C:\\\\Users\\\\lkk27\\\\AppData\\\\Local\\\\' -Filter 'gh.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 FullName\")",
+      "Bash(powershell.exe -Command \"where.exe gh\")"
+    ]
+  }
+}
