@@ -1,0 +1,3 @@
+# Real-name monthly schedule exports — keep the *.template.json only.
+schedule_*.json
+!schedule_*.template.json

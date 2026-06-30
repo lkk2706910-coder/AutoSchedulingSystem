@@ -1,0 +1,205 @@
+{
+  "_comment": "Template for monthly schedule export. Real-name version lives in schedule_<yyyy-MM>.json (gitignored).",
+  "staff": [
+    {
+      "id": 1775661800806,
+      "name": "<member1>",
+      "limit": "onlyDay",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [
+        1,
+        2
+      ],
+      "_wkDay": 3,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-25"
+    },
+    {
+      "id": 1775661805679,
+      "name": "<member2>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-18"
+    },
+    {
+      "id": 1775661812362,
+      "name": "<member3>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-18"
+    },
+    {
+      "id": 1775661821042,
+      "name": "<member4>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 0,
+      "_wkHol": 0,
+      "_lastHolDate": null
+    },
+    {
+      "id": 1775661826984,
+      "name": "<member5>",
+      "limit": "none",
+      "leaveStart": "2026-04-05",
+      "leaveEnd": "2026-04-09",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-25"
+    },
+    {
+      "id": 1775661832520,
+      "name": "<member6>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-19"
+    },
+    {
+      "id": 1775661837041,
+      "name": "<member7>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-26"
+    },
+    {
+      "id": 1775661845648,
+      "name": "<member8>",
+      "limit": "onlyHoliday",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 0,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-12"
+    },
+    {
+      "id": 1775661852180,
+      "name": "<member9>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-26"
+    },
+    {
+      "id": 1775661859983,
+      "name": "<member10>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 2,
+      "_wkHol": 2,
+      "_lastHolDate": "2026-04-19"
+    },
+    {
+      "id": 1775661864590,
+      "name": "<member11>",
+      "limit": "onlyB",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 3,
+      "_wkHol": 1,
+      "_lastHolDate": "2026-04-04"
+    },
+    {
+      "id": 1775661882225,
+      "name": "<member12>",
+      "limit": "none",
+      "leaveStart": "2026-04-06",
+      "leaveEnd": "2026-05-07",
+      "recurring": [],
+      "_wkDay": 0,
+      "_wkHol": 1,
+      "_lastHolDate": "2026-04-03"
+    },
+    {
+      "id": 1775661889767,
+      "name": "<member13>",
+      "limit": "none",
+      "leaveStart": "",
+      "leaveEnd": "",
+      "recurring": [],
+      "_wkDay": 0,
+      "_wkHol": 0,
+      "_lastHolDate": null
+    }
+  ],
+  "nightConfig": {
+    "group1": {
+      "ids": [
+        1775661826984,
+        1775661852180
+      ],
+      "start": "2026-04-01",
+      "end": "2026-04-04"
+    },
+    "group2": {
+      "ids": [
+        1775661821042,
+        1775661889767
+      ],
+      "start": "2026-04-05",
+      "end": "2026-05-02"
+    }
+  },
+  "schedule": {
+    "2026-04-01": { "day": ["<member1>"], "night": ["<member5>"] },
+    "2026-04-02": { "day": ["<member10>"], "night": ["<member5>"] },
+    "2026-04-03": { "day": ["<member12>", "<member8>"], "night": ["<member9>"] },
+    "2026-04-04": { "day": ["<member11>", "<member3>"], "night": ["<member9>"] },
+    "2026-04-05": { "day": ["<member2>", "<member6>"], "night": ["<member4>"] },
+    "2026-04-06": { "day": ["<member7>", "<member10>"], "night": ["<member4>"] },
+    "2026-04-07": { "day": ["<member9>"], "night": ["<member13>"] },
+    "2026-04-08": { "day": ["<member11>"], "night": ["<member13>"] },
+    "2026-04-09": { "day": ["<member3>"], "night": ["<member4>"] },
+    "2026-04-10": { "day": ["<member5>"], "night": ["<member4>"] },
+    "2026-04-11": { "day": ["<member5>", "<member1>"], "night": ["<member13>"] },
+    "2026-04-12": { "day": ["<member9>", "<member8>"], "night": ["<member13>"] },
+    "2026-04-13": { "day": ["<member2>"], "night": ["<member4>"] },
+    "2026-04-14": { "day": ["<member6>"], "night": ["<member4>"] },
+    "2026-04-15": { "day": ["<member7>"], "night": ["<member13>"] },
+    "2026-04-16": { "day": ["<member5>"], "night": ["<member13>"] },
+    "2026-04-17": { "day": ["<member1>"], "night": ["<member4>"] },
+    "2026-04-18": { "day": ["<member3>", "<member2>"], "night": ["<member4>"] },
+    "2026-04-19": { "day": ["<member6>", "<member10>"], "night": ["<member13>"] },
+    "2026-04-20": { "day": ["<member9>"], "night": ["<member13>"] },
+    "2026-04-21": { "day": ["<member11>"], "night": ["<member4>"] },
+    "2026-04-22": { "day": ["<member7>"], "night": ["<member4>"] },
+    "2026-04-23": { "day": ["<member10>"], "night": ["<member13>"] },
+    "2026-04-24": { "day": ["<member3>"], "night": ["<member13>"] },
+    "2026-04-25": { "day": ["<member5>", "<member1>"], "night": ["<member4>"] },
+    "2026-04-26": { "day": ["<member9>", "<member7>"], "night": ["<member4>"] },
+    "2026-04-27": { "day": ["<member2>"], "night": ["<member13>"] },
+    "2026-04-28": { "day": ["<member6>"], "night": ["<member13>"] },
+    "2026-04-29": { "day": ["<member11>"], "night": ["<member4>"] },
+    "2026-04-30": { "day": ["<member1>"], "night": ["<member4>"] }
+  },
+  "month": "2026-04",
+  "manualHolidays": "",
+  "prevMonthStaff": "",
+  "exportedAt": "2026-04-09T12:40:42.193Z"
+}
